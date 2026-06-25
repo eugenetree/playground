@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lesson 1 — The Message Array</title>
+<link rel="stylesheet" href="../assets/course.css" />
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+
+<p class="kicker">LLM Harnesses · Lesson 01</p>
+<h1>The Message Array</h1>
+<p class="subtitle">How an LLM actually receives your words — and why the server forgets everything.</p>
+
+<p>
+  Before tools, before agents, before anything that looks like Claude Code, there is one
+  primitive everything else is built on: you send the model a <strong>list of messages</strong>,
+  and it sends back <strong>one more message</strong>. That's the whole transaction. This lesson
+  makes that single exchange concrete — you'll run it yourself and see the exact bytes that cross
+  the wire.
+</p>
+
+<div class="callout">
+  <p><span class="label">The one idea</span></p>
+  <p>
+    A language model is a <strong>stateless function</strong>: <code>messages&nbsp;→&nbsp;message</code>.
+    It has no memory of you between calls. Everything that feels like memory, personality, or
+    "knowing what we were just talking about" is the <em>harness</em> resending the conversation
+    every single time.
+  </p>
+</div>
+
+<h2>The shape of the input</h2>
+
+<p>
+  The input is an ordered array. Each element is a message with two parts: a
+  <strong>role</strong> (who is speaking) and <strong>content</strong> (what they said).
+  In the most widely-copied dialect — OpenAI's Chat Completions format <a class="cite" href="https://platform.openai.com/docs/api-reference/chat" title="OpenAI Chat Completions reference">[1]</a> —
+  it looks like this:
+</p>
+
+<pre><code>[
+  { "role": "system",    "content": "You are a terse assistant." },
+  { "role": "user",      "content": "What is the capital of France?" },
+  { "role": "assistant", "content": "Paris." },
+  { "role": "user",      "content": "And of Japan?" }
+]</code></pre>
+
+<p>
+  Three roles do almost all the work:
+</p>
+
+<ul>
+  <li><strong><code>system</code></strong> — standing instructions that frame everything: who the
+    model is, what it may do. This is where a harness hides its long "you are an agent that…" prompt.</li>
+  <li><strong><code>user</code></strong> — input from the human (or, later, results handed back to the model).</li>
+  <li><strong><code>assistant</code></strong> — what the model itself said on previous turns.</li>
+</ul>
+
+<p>
+  The model reads the whole array top to bottom and predicts the next <code>assistant</code> message.
+  That is the entire mechanism. <a class="cite" href="https://ampcode.com/how-to-build-an-agent" title="Thorsten Ball — How to Build an Agent">[2]</a>
+</p>
+
+<h2>Run it yourself</h2>
+
+<p>
+  We'll use raw <code>fetch</code> — no SDK — precisely so you can see the message array sitting in
+  the request body. Make a folder and a file:
+</p>
+
+<p class="filename">message.ts</p>
+<pre><code>// A single LLM call, with nothing hidden.
+const API_BASE = process.env.API_BASE ?? "https://api.openai.com/v1";
+const API_KEY  = process.env.OPENAI_API_KEY;          // export this in your shell
+const MODEL    = process.env.MODEL ?? "gpt-4o-mini";
+
+const messages = [
+  { role: "system", content: "You are a terse assistant. One sentence max." },
+  { role: "user",   content: "Explain what a stateless server is, briefly." },
+];
+
+const res = await fetch(`${API_BASE}/chat/completions`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${API_KEY}`,
+  },
+  body: JSON.stringify({ model: MODEL, messages }),
+});
+
+const data = await res.json();
+console.log(JSON.stringify(data.choices[0].message, null, 2));
+</code></pre>
+
+<p>Then, in your terminal:</p>
+
+<pre><code>npm init -y
+export OPENAI_API_KEY="sk-..."     # your key
+npx tsx message.ts</code></pre>
+
+<p>
+  You'll get back a single object — role <code>assistant</code>, with the model's reply as
+  <code>content</code>. That object is what you'd append to the array to continue the conversation.
+</p>
+
+<div class="aside">
+  No OpenAI key? This exact code works against any OpenAI-compatible endpoint. For a free local
+  model, install <a href="https://ollama.com">Ollama</a>, run <code>ollama pull llama3.2</code>, then
+  set <code>API_BASE=http://localhost:11434/v1</code>, <code>MODEL=llama3.2</code>, and any dummy
+  <code>OPENAI_API_KEY</code>. Ask your teacher if you'd like a step-by-step for your setup.
+</div>
+
+<h2>Why the server forgets</h2>
+
+<p>
+  Send a second request and the server has no idea the first one happened. If you want the model to
+  "remember" its previous answer, <strong>you</strong> must put that answer back into the array:
+</p>
+
+<pre><code>messages.push(data.choices[0].message);                 // the model's reply
+messages.push({ role: "user", content: "Now give an example." });
+// ...send the whole array again.</code></pre>
+
+<p>
+  This is the hinge the entire course swings on. The conversation is a <em>value your program owns</em>,
+  not a session the server keeps. <a class="cite" href="https://ampcode.com/how-to-build-an-agent" title="Thorsten Ball — How to Build an Agent">[2]</a>
+  A harness is, at its core, the code that decides <strong>what goes into that array on every turn</strong> —
+  which is exactly why context management becomes the hard, interesting problem in tools like Claude Code later on.
+</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="1">
+  <p class="quiz-q">What does the model server retain between two separate API calls?</p>
+  <button class="quiz-opt">It keeps the full prior chat.</button>
+  <button class="quiz-opt">It keeps nothing at all here.</button>
+  <button class="quiz-opt">It keeps just the last reply.</button>
+  <p class="quiz-why" hidden>
+    The server is stateless — it retains nothing. Continuity exists only because your harness
+    resends the whole message array each call.
+  </p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p class="quiz-q">Where does a harness put its long "you are an agent…" instructions?</p>
+  <button class="quiz-opt">Inside the very last reply.</button>
+  <button class="quiz-opt">Inside every single user turn.</button>
+  <button class="quiz-opt">Inside the first system message.</button>
+  <p class="quiz-why" hidden>
+    The <code>system</code> role holds standing instructions that frame the whole conversation —
+    the natural home for an agent's identity and rules.
+  </p>
+</div>
+
+<div class="win">
+  <p><span class="label">Your win</span></p>
+  <p>
+    You sent a hand-built message array to a real model, read its reply, and you can now state the
+    most important fact about LLMs precisely: <strong>the server is stateless; the conversation is
+    yours to carry.</strong>
+  </p>
+</div>
+
+<h2>Go deeper (primary source)</h2>
+<p>
+  Read — and ideally type along with — Thorsten Ball's
+  <a href="https://ampcode.com/how-to-build-an-agent">"How to Build an Agent"</a>. It starts exactly
+  where this lesson ends (the message loop) and walks all the way to a working code-editing agent in
+  under 400 lines. It is the best single source for this whole mission.
+</p>
+
+<div class="teacher">
+  <strong>I'm your teacher — ask me anything.</strong> Stuck on the API key, curious why the
+  <code>system</code> role gets special treatment, or want to point this at a local model? Ask in the
+  chat before moving on. Confusion now compounds later.
+</div>
+
+<div class="nav">
+  <span>·</span>
+  <span><a href="../GLOSSARY.md">Glossary</a> · <a href="../RESOURCES.md">Resources</a></span>
+  <span>Next → Lesson 2: the conversation loop <em>(ask to generate)</em></span>
+</div>
+
+</body>
+</html>
