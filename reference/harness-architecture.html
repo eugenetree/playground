@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reference: LLM Harness Architecture</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+    <header>
+        <p><a href="../MISSION.md">← Mission</a> | Reference Manual</p>
+        <h1>LLM Harness Architecture</h1>
+    </header>
+
+    <section>
+        <p>An <strong>LLM Harness</strong> is the orchestration runtime surrounding a raw Large Language Model. A raw LLM is stateless and only performs auto-regressive next-token prediction on a flat string. The harness converts this mathematical text-predictor into a stateful, interactive, and safe software program.</p>
+    </section>
+
+    <h2>The Core Spectrum: Minimal Wrapper to Full Agent Runtime</h2>
+    <p>LLM harnesses span a massive range of complexity. The table below places major setups on this spectrum:</p>
+    
+    <table style="width:100%; border-collapse: collapse; margin: 2em 0; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid #cbd5e1; background-color: #f8fafc;">
+                <th style="padding: 10px;">Type</th>
+                <th style="padding: 10px;">Examples</th>
+                <th style="padding: 10px;">State Management</th>
+                <th style="padding: 10px;">Tool Capability</th>
+                <th style="padding: 10px;">Execution Boundary</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr style="border-bottom: 1px solid #cbd5e1;">
+                <td style="padding: 10px; font-weight: bold;">Minimal Wrapper</td>
+                <td style="padding: 10px;">Simple chatbot scripts</td>
+                <td style="padding: 10px;">In-memory array of messages.</td>
+                <td style="padding: 10px;">None. Raw Q&A.</td>
+                <td style="padding: 10px;">None (User's browser/terminal).</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #cbd5e1;">
+                <td style="padding: 10px; font-weight: bold;">Tool-Enabled Harness</td>
+                <td style="padding: 10px;">LangChain standard, basic GPT assistants</td>
+                <td style="padding: 10px;">In-memory orDB session history.</td>
+                <td style="padding: 10px;">Single-turn/simple loop. Local APIs only.</td>
+                <td style="padding: 10px;">Process-level (same as the harness server).</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #cbd5e1;">
+                <td style="padding: 10px; font-weight: bold;">Comprehensive Developer Agent</td>
+                <td style="padding: 10px;">Claude Code, Sweep, Codex setups</td>
+                <td style="padding: 10px;">Graph-based, hierarchical plans, checkpoints.</td>
+                <td style="padding: 10px;">Multi-step complex loops (terminal, file system).</td>
+                <td style="padding: 10px;">Highly-restricted sandboxed environments (Docker, VMs).</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="callout">
+        <div class="callout-title">The Fundamental Paradigm</div>
+        <p>Your program is <strong>not</strong> inside the LLM. The LLM is a sub-module <em>inside</em> your program. It is a parser and a reasoning router. The harness holds the state, makes the actual network and file calls, and determines when the program is "done".</p>
+    </div>
+
+    <h2>Conceptual Pipeline: User Message to LLM API</h2>
+    <p>A message from a user is packaged by the harness into a standardized conversation envelope. For example, in the Chat Completions standard, the message chain is an array of objects:</p>
+    
+    <pre><code>[
+  { "role": "system", "content": "You are a helpful filesystem terminal helper." },
+  { "role": "user", "content": "Delete the file tmp.txt." }
+]</code></pre>
+
+    <p>As the conversation continues, the harness is responsible for appending roles. When a tool is triggered, the sequence grows into a conversational choreograph:</p>
+
+    <pre><code>[
+  { "role": "system", "content": "System guidelines..." },
+  { "role": "user", "content": "Am I in Chicago?" },
+  { 
+    "role": "assistant", 
+    "content": null, 
+    "tool_calls": [{ "id": "call_123", "type": "function", "function": { "name": "get_location", "arguments": "{}" } }] 
+  },
+  { "role": "tool", "tool_call_id": "call_123", "content": "{\"city\": \"Chicago\", \"state\": \"IL\"}" },
+  { "role": "assistant", "content": "Yes, you are currently in Chicago, Illinois." }
+]</code></pre>
+
+    <h2>The Lifecycle of a Tool Call</h2>
+    <p>How do tools actually work? A tool is not "called" by the model directly. The model merely emits a <strong>structured text specification</strong> expressing a desire to run a tool. The harness interprets this and executes the tool.</p>
+
+    <pre><code>
++------------------+                   +--------------------+
+|  1. User Prompts |==================>| 2. Harness Appends |
+|  "Read index.js" |                   |     Tools Schema   |
++------------------+                   +--------------------+
+                                                 ||
+                                                 \/
++------------------+                   +--------------------+
+| 4. Harness       |                   | 3. Out-of-band LLM |
+| Executes Tool    |                   | Call detects tool  |
+| (runs filesystem)|<==================| request. Emits JSON|
++------------------+                   +--------------------+
+        ||
+        \/
++------------------+                   +--------------------+
+| 5. Feed Tool     |==================>| 6. Final LLM Turn  |
+| Output to LLM    |                   | Formulates Answer  |
++------------------+                   +--------------------+
+    </code></pre>
+
+    <ol>
+        <li><strong>Declaration:</strong> The harness registers a JSON schema describing the tool's parameters (e.g. name, arguments type).</li>
+        <li><strong>Generation:</strong> The LLM stops generating conversational text and generates a specific tool-call block matching the JSON schema.</li>
+        <li><strong>Parsing:</strong> The harness intercepts this block, halts the generation sequence, runs the designated action (local function, CLI command, etc.), and captures its output.</li>
+        <li><strong>Reporting:</strong> The harness appends a new message block of role <code>tool</code> (or <code>system</code>/<code>user</code> depending on protocol) containing the result of the tool run.</li>
+        <li><strong>Resolution:</strong> The LLM is invoked again with the updated message list. It sees the tool results and formulates its final user-facing text answer.</li>
+    </ol>
+
+    <h2>Extensive setups (e.g., Claude Code, Codex)</h2>
+    <p>In high-fidelity setups, the loop described above runs autonomously. This is known as an <strong>agentic loop</strong>. Here are the core strategies used by advanced code-editing agents:</p>
+    <ul>
+        <li><strong>The Planner/Executor Division:</strong> Advanced setups separate high-level planning (deciding what to do across multiple steps) from the actual execution of tools.</li>
+        <li><strong>Sandboxed execution:</strong> To prevent damage (such as <code>rm -rf /</code>), commands and file system updates often run inside temporary Docker containers or secure sandboxed visual frame buffers.</li>
+        <li><strong>Output truncation:</strong> When file reads or terminal commands return massive amounts of text (e.g., millions of lines of logs), the harness carefully filters, crops, or summarises the text before handing it back to the LLM to control token bloat.</li>
+    </ul>
+
+    <footer>
+        <p>LLM Harness Teaching Workspace • Reference Docs</p>
+    </footer>
+</body>
+</html>
