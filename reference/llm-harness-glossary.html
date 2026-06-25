@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM Harness Glossary</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <main>
+    <header class="lesson-header">
+      <p class="kicker">Reference</p>
+      <h1>LLM Harness Glossary</h1>
+      <p class="lede">A compact vocabulary for reading traces, SDK calls, and agent architecture diagrams.</p>
+    </header>
+
+    <section class="grid">
+      <article class="card"><strong>Harness</strong>The application code around the model: prompt assembly, message history, tool definitions, tool execution, state, permissions, retries, and UI.</article>
+      <article class="card"><strong>Message</strong>A structured item sent to or received from a model. It usually has a role and content, though APIs shape this differently.</article>
+      <article class="card"><strong>System / Developer Instruction</strong>Higher-priority behavior rules supplied by the application rather than the end user.</article>
+      <article class="card"><strong>User Message</strong>The user's request or input for the current turn.</article>
+      <article class="card"><strong>Assistant Message</strong>Model output. It may contain text, reasoning metadata, a tool call, or several output items.</article>
+      <article class="card"><strong>Tool</strong>A capability exposed to the model by the harness or provider, described with a name, purpose, and input schema or format.</article>
+      <article class="card"><strong>Tool Call</strong>A structured request from the model asking the harness or provider to run a tool with specific arguments.</article>
+      <article class="card"><strong>Tool Result</strong>The output returned after a tool call, added back into the model context so the model can continue.</article>
+      <article class="card"><strong>Client Tool</strong>A tool executed by your application or local agent process.</article>
+      <article class="card"><strong>Server Tool</strong>A provider-hosted tool executed on provider infrastructure, such as hosted web search or code execution.</article>
+      <article class="card"><strong>MCP Host</strong>An LLM application that connects to MCP servers, such as an IDE agent or chat app.</article>
+      <article class="card"><strong>MCP Server</strong>A service that exposes tools, resources, or prompts through the Model Context Protocol.</article>
+    </section>
+
+    <section class="refs">
+      <h2>Primary Sources</h2>
+      <p><a href="https://developers.openai.com/api/docs/guides/function-calling">OpenAI Function Calling</a> · <a href="https://platform.claude.com/docs/en/docs/agents-and-tools/tool-use/overview">Anthropic Tool Use</a> · <a href="https://modelcontextprotocol.io/specification/2025-06-18">MCP Specification</a></p>
+    </section>
+  </main>
+</body>
+</html>
