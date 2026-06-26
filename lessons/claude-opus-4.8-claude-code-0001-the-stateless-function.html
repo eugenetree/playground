@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · The Stateless Function</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+<script src="../assets/quiz.js"></script>
+</head>
+<body>
+
+<p class="eyebrow">LLM Harnesses · Lesson 1</p>
+<h1>The Stateless Function</h1>
+<p class="subtitle">Before tools, before agents, before Claude Code — the one idea the whole stack rests on.</p>
+
+<p>
+You asked how an LLM receives messages and how tools get wired in, "from the very
+basics up to Claude Code." This lesson is the foundation. Get it wrong and
+everything above it turns to mush; get it right and the rest is just elaboration.
+</p>
+
+<p>Here it is in one sentence:</p>
+
+<div class="callout">
+<span class="label">The core idea</span>
+<strong>An LLM is a stateless function from a list of messages to one more message.</strong>
+It remembers nothing between calls. Everything that <em>feels</em> like memory —
+the ongoing chat, the project context, the tools — is built <em>around</em> that
+function by ordinary code. That surrounding code is the <strong>harness</strong>.
+</div>
+
+<div class="diagram">  messages (a list)                          one new message
+  ┌───────────────────────┐                 ┌──────────────────┐
+  │ user:  "hi"           │                 │ assistant: "..." │
+  │ assistant: "hello"    │  ──►  ( LLM )  ─►│                  │
+  │ user:  "what's 2+2?"  │                 └──────────────────┘
+  └───────────────────────┘
+                              ▲
+                    no memory carried between calls —
+                    each call starts from a blank slate</div>
+
+<p>
+The function takes the <em>entire</em> conversation so far and returns exactly one
+new message (the assistant's reply). Then it forgets everything. The next time you
+call it, you must hand it the whole history again — including the reply it just gave
+you — or it has no idea what was said.
+</p>
+
+<h2>A real call (and its answer)</h2>
+
+<p>
+This isn't a metaphor. Here is the literal HTTP request a chat app sends to the
+Claude API on the third turn of a conversation, and the literal response. Read the
+<code>messages</code> array closely — it is the function's only input.
+</p>
+
+<div class="specimen">
+<span class="tag">Request body → POST /v1/messages</span>
+<pre><code>{
+  "model": "claude-opus-4-8",
+  "max_tokens": 1024,
+  "messages": [
+    { "role": "user",      "content": "My name is Eugene." },
+    { "role": "assistant", "content": "Nice to meet you, Eugene." },
+    { "role": "user",      "content": "What's my name?" }
+  ]
+}</code></pre>
+</div>
+
+<div class="specimen">
+<span class="tag">Response body</span>
+<pre><code>{
+  "id": "msg_01Xy...",
+  "role": "assistant",
+  "stop_reason": "end_turn",
+  "content": [ { "type": "text", "text": "Your name is Eugene." } ],
+  "usage": { "input_tokens": 27, "output_tokens": 6 }
+}</code></pre>
+</div>
+
+<p>
+The model "knew" your name only because the first two messages were <em>physically
+present in the request</em>. Delete them and it cannot answer — not because it forgot,
+but because that information was never sent. Three things worth naming now:
+</p>
+
+<ul>
+  <li><strong>role</strong> — every message is tagged <code>user</code> or
+  <code>assistant</code> (and there's a <code>system</code> role we'll meet soon).
+  Roles are how the model knows who said what.</li>
+  <li><strong>stop_reason</strong> — why the model stopped. Here, <code>end_turn</code>:
+  it finished naturally. In Lesson 3 you'll see <code>tool_use</code> here, and that
+  one value is the hinge the entire tool system swings on.</li>
+  <li><strong>usage</strong> — the input was measured in <strong>tokens</strong> (≈ word
+  fragments), not messages or characters. Re-sending the whole history every turn is
+  why long chats cost more and eventually hit a ceiling: the <strong>context window</strong>.</li>
+</ul>
+
+<div class="callout lie">
+<span class="label">A useful lie, named</span>
+"The model remembers our conversation." Useful shorthand, literally false. The
+<em>harness</em> remembers, by storing the history and re-sending it. The model is
+amnesiac by design. Hold onto the precise version — it's what makes tool-use and
+context-compaction make sense later instead of feeling like magic.
+</div>
+
+<h2>So where does the harness live?</h2>
+
+<p>
+If the model is a pure function, the harness is the loop around it. In its smallest
+honest form, a chat harness is about four lines:
+</p>
+
+<pre><code>history = []                          # the harness owns this, not the model
+while True:
+    history.append(user_turn())       # add what the human said
+    reply = call_model(history)       # stateless call: whole history in
+    history.append(reply)             # remember it ourselves
+    show(reply)</code></pre>
+
+<p>
+That's the seed of <em>everything</em>. Claude Code and Codex are this loop plus a
+great deal of machinery — tools, a system prompt, context management, permissions —
+but the heartbeat is unchanged: <em>append to a list, call a stateless function,
+append the result, repeat.</em> You'll build exactly this loop, for real, in Lesson 2.
+</p>
+
+<div class="callout note">
+<span class="label">Live specimen</span>
+I'm an instance of this right now. The "conversation" you're having with me is a list
+of messages a harness (Claude Code) re-sends on every turn. When I run a tool, that
+harness executes it and appends the result to the list before calling the model again.
+Same loop you just read — at scale.
+</div>
+
+<h2>Check yourself</h2>
+
+<p>Two quick retrievals. Answer from memory — that's what makes it stick.</p>
+
+<div class="quiz" data-explain="The model is stateless: the harness re-sends the entire history every call. There is no server-side memory of turns 1–4.">
+  <p class="quiz-q">You send your fifth message in a chat. What does the model actually receive?</p>
+  <button data-correct>Every message so far, re-sent in full</button>
+  <button>Only the newest message you just typed</button>
+  <button>A saved summary the model keeps inside</button>
+</div>
+
+<div class="quiz" data-explain="Memory is the harness's job — it stores past turns and includes them in each request. The model holds nothing between calls.">
+  <p class="quiz-q">The conversation "memory" in a chat app actually lives in —</p>
+  <button data-correct>the harness, which stores and resends history</button>
+  <button>the model, which recalls earlier turns itself</button>
+  <button>the network, which caches your prior tokens</button>
+</div>
+
+<h2>Do this now (no API key needed)</h2>
+
+<p>
+A trace, by hand — the tightest possible loop for checking your model of the model.
+Suppose the conversation has gone:
+</p>
+
+<ol>
+  <li>User: <em>"Add 10 and 5."</em></li>
+  <li>Assistant: <em>"That's 15."</em></li>
+  <li>User: <em>"Now double it."</em></li>
+</ol>
+
+<p>
+On a scrap of paper or in a code comment, write out the exact <code>messages</code>
+array the harness must send for turn&nbsp;3 so the model can answer "30". Then check:
+</p>
+
+<details>
+<summary>Reveal the answer</summary>
+<pre><code>"messages": [
+  { "role": "user",      "content": "Add 10 and 5." },
+  { "role": "assistant", "content": "That's 15." },
+  { "role": "user",      "content": "Now double it." }
+]</code></pre>
+<p>
+If you included the assistant's <em>"That's 15."</em> turn — good: that's the only
+reason the model knows what "it" refers to. If you left it out, the model would have
+no idea what to double. That omission is the single most common bug when people first
+build a loop, and you just pre-empted it.
+</p>
+</details>
+
+<h2>Read this next</h2>
+<p>
+Primary source — the best, highest-trust thing on this whole topic, and short:
+<a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic — "Building Effective Agents"</a>.
+Read just the opening section on what an agent actually is (environment + tools +
+a model called in a loop). It says, from the production side, exactly what this
+lesson says from the ground up. The rest of that article is our roadmap for later lessons.
+</p>
+
+<p class="ask-teacher">
+Stuck, curious, or want to poke a hole in any of this? Ask me — I'm your teacher for
+this course, not just the author of the page. "Why is it stateless if it clearly
+remembers within one reply?" is a great question to bring back, for instance.
+</p>
+
+<div class="lesson-foot">
+Next up — <strong>Lesson 2: Your First Real Call</strong>. You'll make this exact
+request against the live Claude API and build the four-line loop yourself.
+<em>Setup before then:</em> get an Anthropic API key from
+<a href="https://console.anthropic.com">console.anthropic.com</a> and have Python 3
+or <code>curl</code> ready. Tell me when you're set and I'll walk you through it.
+</div>
+
+</body>
+</html>

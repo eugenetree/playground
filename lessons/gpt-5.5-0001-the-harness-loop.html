@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Harness Loop</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <main>
+    <header class="lesson-header">
+      <p class="kicker">Lesson 0001</p>
+      <h1>The Harness Loop</h1>
+      <p class="lede">Your first useful mental model: the LLM is not the whole application. The harness is the code that packages messages, offers tools, runs tools, and feeds results back.</p>
+    </header>
+
+    <section>
+      <h2>The One Idea</h2>
+      <p>An LLM API call is usually a request to generate the next model output from structured input. The surrounding application decides what messages to send, what instructions outrank the user, what tools exist, and what happens when the model asks for a tool.</p>
+      <p>OpenAI's Responses API guide warns that output can include more than plain text: the output array may contain tool calls, reasoning items, and other items. Anthropic's Messages API similarly returns content blocks such as text and tool-use blocks. That is why a harness must inspect the response, not merely print the first string it sees.</p>
+    </section>
+
+    <section>
+      <h2>The Minimal Loop</h2>
+      <div class="sequence">
+        <div class="step"><span class="badge">1</span><p><strong>User asks.</strong> The harness receives text, file selections, terminal context, or other user-visible inputs.</p></div>
+        <div class="step"><span class="badge">2</span><p><strong>Harness builds context.</strong> It combines instructions, message history, retrieved context, tool definitions, and the latest user message.</p></div>
+        <div class="step"><span class="badge">3</span><p><strong>Model responds.</strong> The response may be final text, a request to use a tool, or multiple output items.</p></div>
+        <div class="step"><span class="badge">4</span><p><strong>Harness executes tools.</strong> For client tools, application code runs the function or command. For server tools, the provider may run the tool.</p></div>
+        <div class="step"><span class="badge">5</span><p><strong>Harness returns results.</strong> Tool output is added to the conversation, then the model gets another turn to answer or call more tools.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>A Tiny Trace</h2>
+      <p>This is not a full provider schema. It is the shape you should recognize before provider details get noisy.</p>
+      <div class="trace">
+<pre><code>messages = [
+  { role: "developer", content: "Use tools for current facts." },
+  { role: "user", content: "What is the weather in Paris?" }
+]
+
+tools = [
+  { name: "get_weather", input_schema: { location: "string" } }
+]
+
+model_output = [
+  { type: "tool_call", name: "get_weather", arguments: { location: "Paris" } }
+]
+
+tool_result = {
+  type: "tool_result",
+  call_id: "call_123",
+  output: "15 C and light rain"
+}
+
+next_model_output = "Paris is 15 C with light rain."</code></pre>
+      </div>
+      <p>The model did not fetch weather by itself. It produced a structured request. The harness chose whether that tool was available, executed it, and returned the result.</p>
+    </section>
+
+    <section>
+      <h2>How Real Systems Map To This</h2>
+      <div class="grid">
+        <article class="card"><strong>Claude Code</strong>The harness is the local or hosted coding-agent engine around Claude. It can read project context, edit files, run shell commands, use MCP servers, apply memories, and enforce permissions.</article>
+        <article class="card"><strong>Codex CLI</strong>The harness is the terminal coding-agent application around OpenAI models. It manages local repo context, command execution, patching, approvals, and conversation state.</article>
+        <article class="card"><strong>MCP</strong>MCP standardizes how a host application connects to external servers that expose tools, resources, and prompts. It expands the harness without baking every integration into one app.</article>
+      </div>
+    </section>
+
+    <section class="quiz" data-quiz data-answer="B" data-explanation="The user's immediate ask is the user message; higher-priority rules usually come from system or developer instructions.">
+      <h2>Retrieval Check 1</h2>
+      <p>Which item usually contains the person's immediate ask?</p>
+      <div class="quiz-options">
+        <button type="button" data-option="A" aria-pressed="false">System rules</button>
+        <button type="button" data-option="B" aria-pressed="false">User request</button>
+        <button type="button" data-option="C" aria-pressed="false">Assistant reply</button>
+        <button type="button" data-option="D" aria-pressed="false">Tool result</button>
+      </div>
+      <p class="feedback" data-feedback></p>
+    </section>
+
+    <section class="quiz" data-quiz data-answer="A" data-explanation="For client tools, the model asks for the tool; the harness runs it and returns the result.">
+      <h2>Retrieval Check 2</h2>
+      <p>In a client-tool flow, what does the model do first?</p>
+      <div class="quiz-options">
+        <button type="button" data-option="A" aria-pressed="false">Requests tool</button>
+        <button type="button" data-option="B" aria-pressed="false">Executes code</button>
+        <button type="button" data-option="C" aria-pressed="false">Edits files</button>
+        <button type="button" data-option="D" aria-pressed="false">Skips host</button>
+      </div>
+      <p class="feedback" data-feedback></p>
+    </section>
+
+    <section class="quiz" data-quiz data-answer="C" data-explanation="A tool loop returns tool output to the model before the final answer.">
+      <h2>Retrieval Check 3</h2>
+      <p>Which order best describes the basic harness loop?</p>
+      <div class="quiz-options">
+        <button type="button" data-option="A" aria-pressed="false">Tool, user, model, answer</button>
+        <button type="button" data-option="B" aria-pressed="false">User, tool, answer, model</button>
+        <button type="button" data-option="C" aria-pressed="false">User, model, tool, model</button>
+        <button type="button" data-option="D" aria-pressed="false">Model, answer, user, tool</button>
+      </div>
+      <p class="feedback" data-feedback></p>
+    </section>
+
+    <section>
+      <h2>Keep Nearby</h2>
+      <p>Reference: <a href="../reference/llm-harness-glossary.html">LLM Harness Glossary</a>.</p>
+      <p>Primary source to read next: <a href="https://developers.openai.com/api/docs/guides/function-calling">OpenAI Function Calling</a>, especially the five-step tool calling flow. Then compare it with <a href="https://platform.claude.com/docs/en/docs/agents-and-tools/tool-use/overview">Anthropic Tool Use</a>.</p>
+      <p>Ask the agent follow-up questions whenever a trace, role name, or tool boundary feels fuzzy. The next useful lesson is likely a side-by-side OpenAI versus Anthropic tool-call trace.</p>
+    </section>
+  </main>
+  <script src="../assets/quiz.js"></script>
+</body>
+</html>

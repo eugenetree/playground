@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lesson 1: The Core Mechanics of the LLM Harness</title>
+    <link rel="stylesheet" href="../assets/style.css">
+    <style>
+        .interactive-playground {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 2em 0;
+        }
+        .message-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        .message-item {
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+        .message-system {
+            background-color: #f1f5f9;
+            border-left: 4px solid #64748b;
+        }
+        .message-user {
+            background-color: #eff6ff;
+            border-left: 4px solid #3b82f6;
+        }
+        .message-assistant {
+            background-color: #f0fdf4;
+            border-left: 4px solid #22c55e;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <p><a href="../MISSION.md">← Mission</a> | Lesson 1 of 1</p>
+        <h1>The Core Mechanics of the LLM Harness</h1>
+    </header>
+
+    <section>
+        <p>Welcome to your learning journey! In this first lesson, we cover the exact operational flow of how a stateless language model is wrapped by software to process thoughts, user inputs, and output states. This is the bedrock of understanding CLI agents like <strong>Claude Code</strong> and autonomous coding libraries.</p>
+    </section>
+
+    <h2>1. The Raw LLM is Stateless</h2>
+    <p>A Large Language Model is mathematically simple: it accepts an array of characters (or tokens) and returns the most probable next characters. It remembers absolutely nothing about prior queries, files, or user choices outside of that input string. Therefore, <strong>the harness</strong> must be its external memory bank, transaction processor, and supervisor.</p>
+
+    <div class="side-note">
+        <strong>The Stateful Illusion:</strong> When you chat with a modern AI, it feels stateful. However, with every fresh turn, the complete transcript of the user-assistant chat history is re-sent in a massive bundle to the LLM. If the harness doesn't keep track of this array, the LLM will instantly forget previous turns.
+    </div>
+
+    <h2>2. The Standard Conversation Format</h2>
+    <p>Most commercial and open-source models accept structured chats via three core primitive roles. The harness organizes conversation into this list before dispatching it to the API:</p>
+    
+    <ul class="message-list">
+        <li class="message-item message-system">
+            <strong>System:</strong> "You are an assistant expert in refactoring TypeScript code." (Configures base logic and safety filters)
+        </li>
+        <li class="message-item message-user">
+            <strong>User:</strong> "Find any unused variables in our source directory." (User-facing queries, inputs, or requests)
+        </li>
+        <li class="message-item message-assistant">
+            <strong>Assistant:</strong> "Let me check. Can I use the file list?" (The model's generated text, thoughts, or actions)
+        </li>
+    </ul>
+
+    <h2>3. Interactive Checkpoint</h2>
+    <p>Test your understanding of the harness's division of labor. Read the question below and choose the option that fits best.</p>
+
+    <div class="quiz-container">
+        <div class="quiz-question">In an LLM tool-calling transaction, who actually executes the tool function?</div>
+        
+        <div class="quiz-option" onclick="selectOption(1)">
+            The stateless Large Language Model itself generates the code internally.
+        </div>
+        <div class="quiz-option" onclick="selectOption(2)">
+            The stateful host software harness runs the operation locally.
+        </div>
+        <div class="quiz-option" onclick="selectOption(3)">
+            The external remote model service implements the calculations directly.
+        </div>
+
+        <div id="quiz-feedback" class="quiz-feedback"></div>
+    </div>
+
+    <h2>4. Primary Source Materials</h2>
+    <p>We ground this knowledge in the seminal technical guides. For a deep structural dive, read:</p>
+    <ul>
+        <li><strong>Lilian Weng's foundational review:</strong> <a href="https://lilianweng.github.io/posts/2023-06-23-agent/" target="_blank">"What is an LLM Agent?" (Lil'Log)</a>. This covers planning, memory buffers, and tool interaction modules.</li>
+        <li><strong>Complementary reference logic:</strong> Familiarize yourself with the <a href="../reference/harness-architecture.html">Harness Architecture Reference</a> built for this workspace.</li>
+    </ul>
+
+    <div class="callout">
+        <div class="callout-title">Got questions or doubts?</div>
+        <p>Your tutor (GitHub Copilot) is always here to explain, elaborate, or test you further. Simply ask followup questions directly in the chat!</p>
+    </div>
+
+    <footer>
+        <p>LLM Harness Teaching Workspace • Lesson 1</p>
+    </footer>
+
+    <script>
+        function selectOption(index) {
+            const feedback = document.getElementById('quiz-feedback');
+            const options = document.querySelectorAll('.quiz-option');
+            
+            options.forEach((opt, idx) => {
+                opt.style.borderColor = (idx + 1 === index) ? '#1a5fb4' : '#cbd5e1';
+                opt.style.backgroundColor = (idx + 1 === index) ? '#eff6ff' : '#ffffff';
+            });
+
+            feedback.style.display = 'block';
+            if (index === 2) {
+                feedback.className = 'quiz-feedback correct';
+                feedback.innerHTML = '<strong>Correct!</strong> Exactly. The LLM only generates a string instructions. The harness parses this string, runs the script/function in its runtime environment, and sends the return value back to the model.';
+            } else {
+                feedback.className = 'quiz-feedback incorrect';
+                feedback.innerHTML = '<strong>Not quite.</strong> Remember, the LLM is running in a stateless sandbox or remote endpoint: it doesn\'t have direct hardware execution privileges. Try again!';
+            }
+        }
+    </script>
+</body>
+</html>

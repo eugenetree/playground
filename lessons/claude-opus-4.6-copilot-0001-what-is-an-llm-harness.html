@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 1: What Is an LLM Harness?</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>Lesson 1: What Is an LLM Harness?</h1>
+<p class="lesson-meta">The foundational mental model &middot; ~5 min read</p>
+
+<h2>The Core Insight</h2>
+
+<div class="key-concept">
+  <strong>Key idea:</strong>
+  An LLM by itself does one thing: given a sequence of text (the <em>prompt</em>), it generates the next chunk of text (the <em>completion</em>). Everything else — the chat interface, the tool calls, the multi-step reasoning — is built by the <strong>harness</strong>: the software <em>around</em> the model.
+</div>
+
+<p>When you use ChatGPT, Claude, or Copilot, you're not interacting with the LLM directly. You're interacting with a <strong>harness</strong> — a program that:</p>
+
+<ol>
+  <li>Constructs a prompt from your input (and much more)</li>
+  <li>Sends it to the LLM via an API</li>
+  <li>Reads the LLM's response</li>
+  <li>Decides what to do next (show it to you, call a tool, keep going…)</li>
+</ol>
+
+<p>The harness is the <em>brain's body</em>. The LLM is the brain — good at thinking, but it can't see, act, or remember on its own. The harness gives it eyes, hands, and memory.</p>
+
+<h2>What the LLM Actually Sees</h2>
+
+<p>At the most fundamental level, every LLM interaction works like this:</p>
+
+<div class="diagram">
+┌─────────────────────────────────────────────────┐
+│                   YOUR PROGRAM                   │
+│                  (the harness)                   │
+└────────────────────┬────────────────────────────┘
+                     │
+                     │  HTTP request containing:
+                     │  • a list of messages
+                     │  • configuration (model, temperature, etc.)
+                     │  • (optionally) tool definitions
+                     ▼
+┌─────────────────────────────────────────────────┐
+│                   LLM API                        │
+│          (Anthropic, OpenAI, etc.)               │
+└────────────────────┬────────────────────────────┘
+                     │
+                     │  Response containing:
+                     │  • generated text
+                     │  • (optionally) tool call requests
+                     ▼
+┌─────────────────────────────────────────────────┐
+│              YOUR PROGRAM AGAIN                  │
+│     (decides what to do with the response)      │
+└─────────────────────────────────────────────────┘</div>
+
+<p>The LLM doesn't "see" your screen. It doesn't "remember" your last conversation. It doesn't "know" what time it is. It receives a blob of text (structured as messages) and produces text back. That's it.</p>
+
+<h2>The Messages Format</h2>
+
+<p>Modern LLM APIs don't send a raw string. They send a <strong>list of messages</strong>, each with a <em>role</em>. Here's what the LLM actually receives when you ask "What's 2 + 2?" in a chat app:</p>
+
+<pre><code>[
+  {
+    "role": "system",
+    "content": "You are a helpful assistant."
+  },
+  {
+    "role": "user",
+    "content": "What's 2 + 2?"
+  }
+]</code></pre>
+
+<p>The LLM then produces a response like:</p>
+
+<pre><code>{
+  "role": "assistant",
+  "content": "2 + 2 = 4."
+}</code></pre>
+
+<p>Three roles form the backbone of every conversation:</p>
+
+<table>
+  <thead><tr><th>Role</th><th>Who writes it</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>system</code></td><td>The harness developer</td><td>Sets behaviour, personality, rules — the LLM's "instructions"</td></tr>
+    <tr><td><code>user</code></td><td>The end user (via the harness)</td><td>The human's actual input</td></tr>
+    <tr><td><code>assistant</code></td><td>The LLM</td><td>The model's previous responses (used for multi-turn context)</td></tr>
+  </tbody>
+</table>
+
+<div class="key-concept">
+  <strong>Key idea:</strong>
+  A "conversation" with an LLM is an illusion maintained by the harness. Each API call sends the <em>entire</em> conversation history. The LLM has no memory between calls — the harness replays the history every time.
+</div>
+
+<h2>The Simplest Possible Harness</h2>
+
+<p>Here's what a minimal harness looks like in pseudocode:</p>
+
+<pre><code>messages = []
+messages.append({ role: "system", content: "You are helpful." })
+
+loop:
+    user_input = read_from_terminal()
+    messages.append({ role: "user", content: user_input })
+
+    response = call_llm_api(messages)
+
+    messages.append({ role: "assistant", content: response })
+    print(response)</code></pre>
+
+<p>That's a chatbot. About 10 lines of code. Every message the user has ever sent, and every response the LLM has ever given, gets sent back on the <em>next</em> call. This is how "memory" works — it's just replay.</p>
+
+<h2>Why This Matters</h2>
+
+<p>Understanding this separation — LLM as pure text-in/text-out vs. harness as the orchestrating program — is the single most important mental model for everything that follows. When you see a tool-calling agent do something impressive, the question to ask is always: <em>"What did the harness send the model, and what did it do with the response?"</em></p>
+
+<h2>The Spectrum of Harness Complexity</h2>
+
+<p>The journey from "simple chatbot" to "Claude Code" is a journey of harness sophistication:</p>
+
+<div class="diagram">
+Level 0: Raw API call
+         user → LLM → response → done
+
+Level 1: Chat loop (this lesson)
+         user → [history + user msg] → LLM → response → append → repeat
+
+Level 2: System prompt engineering
+         [rich instructions + user msg] → LLM → response
+
+Level 3: Tool use
+         user → LLM → "I need to call a tool" → harness executes tool
+         → result back to LLM → final response
+
+Level 4: Agentic loop
+         user → LLM → tool call → result → LLM → tool call → result
+         → ... → LLM → final response (multi-step autonomy)
+
+Level 5: Full agent (Claude Code, Codex)
+         All of the above + file system access + code execution
+         + context management + permission systems + streaming</div>
+
+<p>We'll climb this ladder one lesson at a time.</p>
+
+<h2>Recommended Reading</h2>
+
+<p>For a hands-on look at how the messages API works in practice, read Anthropic's official overview:</p>
+<p><a href="https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview">Anthropic: Tool Use with Claude — Overview</a> <span class="citation">(read the "How tool use works" section)</span></p>
+
+<h2>Check Your Understanding</h2>
+
+<div class="quiz" data-quiz="q1">
+  <p class="quiz-question">When you have a 10-message conversation with ChatGPT, what does the 11th API call contain?</p>
+  <ul class="quiz-options">
+    <li>Only your latest message</li>
+    <li data-correct>All 10 previous messages plus your latest message</li>
+    <li>A summary of the conversation plus your latest message</li>
+    <li>The last 3 messages plus your latest message</li>
+  </ul>
+  <div class="quiz-feedback"
+       data-correct-text="Exactly. The harness replays the entire history every call. The LLM has no memory — it sees everything fresh each time."
+       data-incorrect-text="Not quite. The LLM has no built-in memory. The harness sends ALL previous messages every single time. That's how 'context' works.">
+  </div>
+</div>
+
+<div class="quiz" data-quiz="q2">
+  <p class="quiz-question">Who writes the system message in a typical LLM application?</p>
+  <ul class="quiz-options">
+    <li>The end user typing in the chat</li>
+    <li>The LLM itself during generation</li>
+    <li data-correct>The developer of the harness/application</li>
+    <li>The API provider (Anthropic or OpenAI)</li>
+  </ul>
+  <div class="quiz-feedback"
+       data-correct-text="Right. The system message is written by the harness developer to set the LLM's behaviour. The user never sees it directly."
+       data-incorrect-text="The system message is written by the developer who builds the application. It's their way of instructing the LLM how to behave.">
+  </div>
+</div>
+
+<div class="quiz" data-quiz="q3">
+  <p class="quiz-question">What is the "harness" in an LLM application?</p>
+  <ul class="quiz-options">
+    <li>The neural network weights inside the model</li>
+    <li>The training data used to create the model</li>
+    <li>The GPU infrastructure running the model</li>
+    <li data-correct>The software that wraps the model — constructing prompts, calling the API, and processing responses</li>
+  </ul>
+  <div class="quiz-feedback"
+       data-correct-text="Exactly. The harness is the program surrounding the model: it builds prompts, calls the API, and decides what to do with responses."
+       data-incorrect-text="The harness isn't the model itself — it's the software around the model. It builds prompts, sends them to the API, and processes what comes back.">
+  </div>
+</div>
+
+<hr>
+
+<p><strong>Questions?</strong> Ask your teacher (this agent) — I can clarify anything from this lesson, provide more examples, or go deeper on any point that's unclear.</p>
+
+<nav class="lesson-nav">
+  <span></span>
+  <a href="0002-the-messages-protocol.html">Next: The Messages Protocol →</a>
+</nav>
+
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
