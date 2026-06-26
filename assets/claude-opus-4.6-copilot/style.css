@@ -1,0 +1,261 @@
+/* === LLM Harness Course — Shared Stylesheet === */
+
+:root {
+  --font-body: 'Georgia', 'Times New Roman', serif;
+  --font-heading: 'Helvetica Neue', 'Arial', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  --color-bg: #fefefe;
+  --color-text: #1a1a1a;
+  --color-muted: #5a5a5a;
+  --color-accent: #2563eb;
+  --color-accent-light: #dbeafe;
+  --color-border: #e5e7eb;
+  --color-code-bg: #f8f9fa;
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --max-width: 680px;
+  --line-height: 1.7;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 17px;
+}
+
+body {
+  font-family: var(--font-body);
+  line-height: var(--line-height);
+  color: var(--color-text);
+  background: var(--color-bg);
+  max-width: var(--max-width);
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  line-height: 1.3;
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+h1 {
+  font-size: 1.8rem;
+  border-bottom: 2px solid var(--color-border);
+  padding-bottom: 0.5rem;
+}
+
+h2 {
+  font-size: 1.4rem;
+  color: var(--color-muted);
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 1rem 0;
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+
+a:hover {
+  border-bottom-color: var(--color-accent);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  background: var(--color-code-bg);
+  padding: 0.15em 0.4em;
+  border-radius: 3px;
+}
+
+pre {
+  background: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.82rem;
+}
+
+blockquote {
+  border-left: 3px solid var(--color-accent);
+  margin: 1.5rem 0;
+  padding: 0.5rem 1rem;
+  color: var(--color-muted);
+  background: var(--color-accent-light);
+}
+
+blockquote p {
+  margin: 0.5rem 0;
+}
+
+figure {
+  margin: 2rem 0;
+  text-align: center;
+}
+
+figcaption {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  margin-top: 0.5rem;
+}
+
+/* Diagram boxes */
+.diagram {
+  background: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Key concept callout */
+.key-concept {
+  background: #fefce8;
+  border: 1px solid #fde047;
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+  margin: 1.5rem 0;
+}
+
+.key-concept strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: var(--font-heading);
+}
+
+/* Navigation */
+.lesson-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+}
+
+.lesson-nav a {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+/* Lesson header metadata */
+.lesson-meta {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  margin-bottom: 2rem;
+}
+
+/* Citation style */
+cite, .citation {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+/* Quiz styles */
+.quiz {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 2rem 0;
+  background: var(--color-code-bg);
+}
+
+.quiz-question {
+  font-weight: bold;
+  font-family: var(--font-heading);
+  margin-bottom: 1rem;
+}
+
+.quiz-options {
+  list-style: none;
+  padding: 0;
+}
+
+.quiz-options li {
+  padding: 0.6rem 1rem;
+  margin: 0.4rem 0;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+}
+
+.quiz-options li:hover {
+  background: var(--color-accent-light);
+  border-color: var(--color-accent);
+}
+
+.quiz-options li.correct {
+  background: #d1fae5;
+  border-color: var(--color-success);
+}
+
+.quiz-options li.incorrect {
+  background: #fee2e2;
+  border-color: #dc2626;
+}
+
+.quiz-feedback {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  display: none;
+}
+
+.quiz-feedback.show {
+  display: block;
+}
+
+/* Print styles */
+@media print {
+  body {
+    max-width: 100%;
+    margin: 0;
+    padding: 1cm;
+  }
+
+  .lesson-nav {
+    display: none;
+  }
+
+  a {
+    color: var(--color-text);
+    border-bottom: none;
+  }
+
+  a[href]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+}
